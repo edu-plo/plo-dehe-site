@@ -1,0 +1,28 @@
+# إعدادات الاستضافة المؤقتة على Netlify
+# (تُحذف هذه الملفات عند النقل إلى خوادم منظمة التحرير)
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=(), payment=()"
+
+[[headers]]
+  for = "/assets/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/assets/gallery/*"
+  [headers.values]
+    Cache-Control = "public, max-age=15552000"
+
+# أدوات الصيانة محفوظة في المستودع لكنها غير منشورة على الموقع
+[[redirects]]
+  from = "/scripts/*"
+  to = "/404.html"
+  status = 404

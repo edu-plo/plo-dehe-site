@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="description" content="أداة داخلية لتحرير أوصاف صور المعرض — غير مخصصة للعموم.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محرر أوصاف الصور</title>
+<style>
+:root{--green:#0d4a37;--gold:#c9a227;--red:#b3232b;--ink:#1c2b24;--muted:#5d6f66;--line:#e3e0d4;--bg:#f7f6f1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:'Noto Kufi Arabic',sans-serif;color:var(--ink)}
+header{position:sticky;top:0;z-index:10;background:var(--green);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:1.05rem;margin:0}
+.bar-btns{display:flex;gap:10px;flex-wrap:wrap}
+button{font-family:inherit;font-weight:700;border:none;border-radius:10px;padding:10px 20px;cursor:pointer;font-size:.9rem}
+#copyBtn{background:var(--gold);color:#2a2104}
+#copyBtn:disabled{opacity:.45;cursor:default}
+#resetBtn{background:rgba(255,255,255,.15);color:#fff}
+.note{max-width:1100px;margin:18px auto 0;padding:14px 18px;background:#fdf8e7;border:1.5px solid var(--gold);border-radius:12px;font-size:.88rem;line-height:1.9}
+.wrap{max-width:1100px;margin:0 auto;padding:10px 20px 60px}
+h2.sec{color:var(--green);font-size:1.05rem;margin:30px 0 12px;border-right:5px solid var(--gold);padding-right:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+.card.changed{border-color:var(--gold);box-shadow:0 0 0 2px rgba(201,162,39,.25)}
+.card img{width:100%;height:190px;object-fit:cover;display:block}
+.card .fn{font-size:.7rem;color:var(--muted);direction:ltr;text-align:left;padding:6px 12px 0}
+.card textarea{width:100%;border:none;border-top:1px dashed var(--line);padding:10px 12px;font-family:inherit;font-size:.86rem;line-height:1.8;resize:vertical;min-height:64px;background:transparent;color:var(--ink)}
+.card textarea:focus{outline:2px solid var(--gold);outline-offset:-2px}
+.badge{display:inline-block;background:var(--gold);color:#2a2104;font-size:.68rem;font-weight:700;padding:2px 10px;border-radius:999px;margin:6px 12px 0}
+#toast{position:fixed;bottom:24px;right:50%;transform:translateX(50%);background:var(--green);color:#fff;padding:12px 26px;border-radius:12px;font-weight:700;display:none;z-index:20}
+#counter{font-size:.8rem;background:rgba(255,255,255,.15);padding:6px 14px;border-radius:999px}
+</style>
+<!-- seo:start -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="canonical" href="https://plo-scholarships.netlify.app/edit-captions.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="دائرة التربية والتعليم العالي — منظمة التحرير الفلسطينية">
+<meta property="og:locale" content="ar_PS">
+<meta property="og:title" content="محرر أوصاف الصور">
+<meta property="og:description" content="أداة داخلية لتحرير أوصاف صور المعرض — غير مخصصة للعموم.">
+<meta property="og:url" content="https://plo-scholarships.netlify.app/edit-captions.html">
+<meta property="og:image" content="https://plo-scholarships.netlify.app/assets/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="محرر أوصاف الصور">
+<meta name="twitter:description" content="أداة داخلية لتحرير أوصاف صور المعرض — غير مخصصة للعموم.">
+<meta name="twitter:image" content="https://plo-scholarships.netlify.app/assets/og-cover.jpg">
+<meta name="author" content="دائرة التربية والتعليم العالي — منظمة التحرير الفلسطينية">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0d4a37">
+<link rel="preload" href="assets/fonts/noto-kufi-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/noto-kufi-arabic-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- seo:end -->
+</head>
+<body>
+<a class="skip-link" href="#main-content">تخطَّ إلى المحتوى الرئيسي</a>
+<header>
+  <h1>🖊️ محرر أوصاف صور المعرض</h1>
+  <div class="bar-btns">
+    <span id="counter">التعديلات: 0</span>
+    <button id="resetBtn">تراجع عن الكل</button>
+    <button id="copyBtn" disabled>نسخ التعديلات</button>
+  </div>
+</header>
+<div class="note">
+  عدّل النص تحت أي صورة ثم اضغط <b>«نسخ التعديلات»</b> وألصق الناتج في المحادثة ليتم دمجها في الموقع.
+  تعديلاتك محفوظة مؤقتاً في متصفحك حتى لو أغلقت الصفحة وعدت إليها، لكنها لا تُنشر على الموقع إلا بعد الدمج والرفع.
+</div>
+<div class="wrap" id="wrap"></div>
+<div id="toast">✅ تم النسخ — ألصق النص في المحادثة</div>
+<script>
+var ITEMS = [{"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-beirut-a.webp", "cap": "توديع طلبة لبنان المبتعثين لمنحة الجزائر للعام 2020 في مطار رفيق الحريري الدولي — بيروت"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-beirut-e.webp", "cap": "طلبة مبتعثون من لبنان قبيل مغادرتهم للالتحاق بجامعاتهم في كوبا للعام 2022"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-beirut-d.webp", "cap": "وفد من الطلبة المبتعثين مع ممثل الدائرة في مطار بيروت"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-beirut-b.webp", "cap": "توديع طلبة لبنان المبتعثين لمنحة الجزائر للعام 2020 في مطار رفيق الحريري الدولي — بيروت"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-beirut-c.webp", "cap": "ممثل الدائرة يودّع إحدى الطالبات المبتعثات في مطار بيروت"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-airport-new.webp", "cap": "وصول الدفعة الأولى من منحة الجزائر للعام 2023"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-romania.webp", "cap": "وصول الدفعة الأولى من الطلبة المقبولين لمنحة رومانيا للعام 2021"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-cuba.webp", "cap": "وصول الدفعة الأولى من الطلبة المقبولين لمنحة كوبا للعام 2021"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-belgrade.webp", "cap": "طلبتنا لدى وصولهم إلى مطار بلغراد — صربيا"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-arrival-welcome.webp", "cap": "وصول الدفعة الأولى من الطلبة المقبولين لمنحة الجزائر للعام 2026"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-algeria-hall-1.webp", "cap": "وصول الدفعة الأولى من الطلبة المقبولين لمنحة الجزائر للعام 2026"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-algeria-hall-2.webp", "cap": "وصول الدفعة الأولى من الطلبة المقبولين لمنحة الجزائر للعام 2026"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-terminal-group.webp", "cap": "وصول الدفعة الأولى من الطلبة المقبولين لمنحة الجزائر للعام 2026"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-airport-dep-1.webp", "cap": "وصول الدفعة الأولى من الطلبة المقبولين لمنحة الجزائر للعام 2025"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-airport-dep-2.webp", "cap": "وصول الدفعة الأولى من الطلبة المقبولين لمنحة الجزائر للعام 2024"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-girls-airport.webp", "cap": "طالباتنا المبتعثات في مطار الجزائر"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-guys-airport.webp", "cap": "وصول الدفعة الأولى من الطلبة المقبولين لمنحة الجزائر للعام 2023"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-lb-dz-farewell.webp", "cap": "وداع ووصول طلبة لبنان المقبولين في منحة الجزائر 2026"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-lb-dz-arrival-1.webp", "cap": "وداع ووصول طلبة لبنان المقبولين في منحة الجزائر 2026"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-lb-dz-arrival-2.webp", "cap": "جانب من وداع ووصول طلبة لبنان المقبولين في منحة الجزائر 2026"}, {"sec": "✈️ الطلبة المبتعثون — وصول وتوديع ومتابعة", "src": "st-lb-dz-arrival-3.webp", "cap": "وداع ووصول طلبة لبنان المقبولين في منحة الجزائر 2026"}, {"sec": "👥 لقاءات مع الطلبة في بلدان الشتات", "src": "st-meet-lb-stairs.webp", "cap": "صورة جماعية للطلبة المبتعثين مع ممثلي الدائرة والسفارة في لبنان"}, {"sec": "👥 لقاءات مع الطلبة في بلدان الشتات", "src": "st-meet-lb-flags.webp", "cap": "جانب من اللقاء التوجيهي مع الطلبة المبتعثين في لبنان"}, {"sec": "👥 لقاءات مع الطلبة في بلدان الشتات", "src": "st-meet-lb-table.webp", "cap": "جانب من اللقاء التوجيهي مع الطلبة المبتعثين في لبنان"}, {"sec": "👥 لقاءات مع الطلبة في بلدان الشتات", "src": "st-meet-abroad-1.webp", "cap": "وصول الدفعة الأولى من الطلبة المقبولين لمنحة الجزائر للعام 2022"}, {"sec": "👥 لقاءات مع الطلبة في بلدان الشتات", "src": "st-meet-abroad-2.webp", "cap": "وصول الدفعة الأولى من الطلبة المقبولين لمنحة الجزائر للعام 2022"}, {"sec": "👥 لقاءات مع الطلبة في بلدان الشتات", "src": "st-meet-abroad-3.webp", "cap": "لقاء سفير دولة فلسطين مع الطلبة"}, {"sec": "👥 لقاءات مع الطلبة في بلدان الشتات", "src": "st-meet-abroad-4.webp", "cap": "جانب من اجتماع المتابعة مع الطلبة المبتعثين"}, {"sec": "👥 لقاءات مع الطلبة في بلدان الشتات", "src": "st-lb-orient-1.webp", "cap": "لقاء توجيهي لطلبة لبنان المقبولين في منحة الجزائر للعام 2026"}, {"sec": "👥 لقاءات مع الطلبة في بلدان الشتات", "src": "st-lb-orient-2.webp", "cap": "جانب من اللقاء التوجيهي لطلبة لبنان المقبولين في منحة الجزائر للعام 2026"}, {"sec": "👥 لقاءات مع الطلبة في بلدان الشتات", "src": "st-lb-orient-3.webp", "cap": "لقاء توجيهي لطلبة لبنان المقبولين في منحة الجزائر للعام 2026"}, {"sec": "👥 لقاءات مع الطلبة في بلدان الشتات", "src": "st-lb-orient-4.webp", "cap": "جانب من اللقاء التوجيهي لطلبة لبنان المقبولين في منحة الجزائر للعام 2026"}, {"sec": "👥 لقاءات مع الطلبة في بلدان الشتات", "src": "st-lb-orient-5.webp", "cap": "لقاء توجيهي لطلبة لبنان المقبولين في منحة الجزائر للعام 2026"}, {"sec": "🎓 زيارة د. أسعد أبو جهل مدير المنح والبعثات في الدائرة لكوبا لتفقد الطلبة المبتعثين", "src": "cu-arrival-buses.webp", "cap": "طلبتنا المبتعثون إلى كوبا لدى وصولهم هافانا"}, {"sec": "🎓 زيارة د. أسعد أبو جهل مدير المنح والبعثات في الدائرة لكوبا لتفقد الطلبة المبتعثين", "src": "cu-lecture-1.webp", "cap": "لقاء موسع مع الطلبة المبتعثين في كوبا"}, {"sec": "🎓 زيارة د. أسعد أبو جهل مدير المنح والبعثات في الدائرة لكوبا لتفقد الطلبة المبتعثين", "src": "cu-lecture-2.webp", "cap": "جانب من اللقاء المفتوح مع طلبتنا في كوبا"}, {"sec": "🎓 زيارة د. أسعد أبو جهل مدير المنح والبعثات في الدائرة لكوبا لتفقد الطلبة المبتعثين", "src": "cu-students-group.webp", "cap": "صورة جماعية مع الطلبة المبتعثين في كوبا"}, {"sec": "🎓 زيارة د. أسعد أبو جهل مدير المنح والبعثات في الدائرة لكوبا لتفقد الطلبة المبتعثين", "src": "cu-students-theater.webp", "cap": "صورة تذكارية مع مجموعة من طلبتنا في كوبا"}, {"sec": "🎓 زيارة د. أسعد أبو جهل مدير المنح والبعثات في الدائرة لكوبا لتفقد الطلبة المبتعثين", "src": "cu-meet-salon.webp", "cap": "لقاء رسمي مع المسؤولين المضيفين في كوبا"}, {"sec": "🎓 زيارة د. أسعد أبو جهل مدير المنح والبعثات في الدائرة لكوبا لتفقد الطلبة المبتعثين", "src": "cu-meet-pair.webp", "cap": "جانب من المباحثات الثنائية خلال زيارة كوبا"}, {"sec": "🎓 زيارة د. أسعد أبو جهل مدير المنح والبعثات في الدائرة لكوبا لتفقد الطلبة المبتعثين", "src": "cu-flags-hall.webp", "cap": "جولة في إحدى المؤسسات التعليمية الكوبية"}, {"sec": "🎓 زيارة د. أسعد أبو جهل مدير المنح والبعثات في الدائرة لكوبا لتفقد الطلبة المبتعثين", "src": "cu-officials.webp", "cap": "صورة تذكارية مع عمداء جامعة هافانا في كوبا"}, {"sec": "🎓 زيارة د. أسعد أبو جهل مدير المنح والبعثات في الدائرة لكوبا لتفقد الطلبة المبتعثين", "src": "st-meet-evening.webp", "cap": "لقاء د. أسعد أبو جهل مدير المنح والبعثات مع ممثلي الفصائل الفلسطينية في كوبا"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-delegation-group.webp", "cap": "رئيس الدائرة الجديد د. علي أبو زهري والسابق د. رياض الخضري مع موظفي الدائرة في مقر الدائرة في غزة عام 2019"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-delegation-sitting.webp", "cap": "د. علي أبو زهري يتسلم رئاسة الدائرة من رئيس الدائرة السابق الدكتور رياض الخضري عام 2019"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-five-group.webp", "cap": "د. علي أبو زهري يتسلم رئاسة الدائرة من رئيس الدائرة السابق د. رياض الخضري بحضور كل من د. أحمد أبو هولي ود. كمال الشرافي والأخ وائل أبو النجا"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-office-group.webp", "cap": "رئيس الدائرة يزور جامعة الأزهر في غزة"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-pair-standing.webp", "cap": "د. علي أبو زهري يتسلم رئاسة الدائرة من رئيس الدائرة السابق الدكتور رياض الخضري"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-pair-sitting.webp", "cap": "د. علي أبو زهري يتسلم رئاسة الدائرة من رئيس الدائرة السابق الدكتور رياض الخضري"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-green-1.webp", "cap": "رئيس الدائرة يزور جامعة الأزهر في غزة"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-green-2.webp", "cap": "جانب من زيارة رئيس الدائرة لجامعة الأزهر"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-lebanon-1.webp", "cap": "رئيس الدائرة في لقاء مع سفير الأردن في فلسطين"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-lebanon-2.webp", "cap": "لقاء رئيس الدائرة مع وزير التربية والتعليم اللبناني"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-jordan.webp", "cap": "لقاء رسمي خلال زيارة عمل إلى الأردن مع وزير التعليم العالي الأردني"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-natcom.webp", "cap": "رئيس الدائرة يتسلم رئاسة اللجنة الوطنية للتربية والثقافة والعلوم"}, {"sec": "🤝 لقاءات واجتماعات رئيس الدائرة", "src": "mtg-plo-folder.webp", "cap": "لقاء رئيس الدائرة مع د. مروان عورتاني رئيس مجلس إدارة مؤسسة محمود عباس"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-yarmouk-1.webp", "cap": "وفد الدائرة خلال جولة ميدانية وسط دمار مخيم اليرموك — سوريا"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-yarmouk-4.webp", "cap": "الوفد يعاين المباني المدمرة في مخيم اليرموك"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-yarmouk-5.webp", "cap": "جانب من الجولة الميدانية في مخيم اليرموك"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-yarmouk-2.webp", "cap": "الوفد يتفقد أوضاع المخيم المدمر"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-yarmouk-3.webp", "cap": "آثار الدمار في أحياء مخيم اليرموك"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-tour-1.webp", "cap": "وفد الدائرة في زيارة لمعهد فلسطين التقني في سوريا بصحبة الأخ عزام الأحمد عضو اللجنة التنفيذية وسفير دولة فلسطين في سوريا"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-school-lab.webp", "cap": "الوفد يتفقد أحد المرافق التعليمية خلال الزيارة"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-official-1.webp", "cap": "لقاء رئيس الدائرة والوفد المرافق له مع وزير التعليم والبحث العلمي السوري"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-official-2.webp", "cap": "صورة جماعية مع وزير التعليم والبحث العلمي السوري"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-embassy.webp", "cap": "اجتماع الوفد الزائر مع ممثلي الفصائل الفلسطينية في مقر سفارة دولة فلسطين في سوريا"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-interview.webp", "cap": "مقابلة إعلامية مع رئيس الدائرة خلال زيارة الوفد إلى سوريا"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-community-1.webp", "cap": "لقاء وفد الدائرة الزائر لسوريا مع قيادة حركة فتح في سوريا"}, {"sec": "🏕️ زيارة وفد دائرة التربية والتعليم إلى سوريا", "src": "sy-community-2.webp", "cap": "جانب من لقاء وفد الدائرة الزائر لسوريا مع قيادة حركة فتح في سوريا"}, {"sec": "🤝 زيارة وفد دائرة التربية والتعليم إلى لبنان", "src": "mtg-desk-1.webp", "cap": "اجتماع وفد الدائرة في مكتب أمين سر فصائل منظمة التحرير في لبنان بحضور وفد من فصائل م.ت.ف"}, {"sec": "🤝 زيارة وفد دائرة التربية والتعليم إلى لبنان", "src": "mtg-desk-2.webp", "cap": "جانب من الاجتماع الرسمي"}, {"sec": "🤝 زيارة وفد دائرة التربية والتعليم إلى لبنان", "src": "mtg-plo-1.webp", "cap": "جانب من اجتماع وفد الدائرة مع فصائل م.ت.ف في بيروت"}, {"sec": "🤝 زيارة وفد دائرة التربية والتعليم إلى لبنان", "src": "mtg-plo-2.webp", "cap": "جانب من اجتماع وفد الدائرة مع فصائل م.ت.ف في بيروت"}, {"sec": "🤝 زيارة وفد دائرة التربية والتعليم إلى لبنان", "src": "mtg-plo-3.webp", "cap": "اجتماع موسع في مقر منظمة التحرير الفلسطينية في لبنان"}, {"sec": "🤝 زيارة وفد دائرة التربية والتعليم إلى لبنان", "src": "mtg-plo-4.webp", "cap": "جانب من الاجتماع الموسع"}, {"sec": "🤝 زيارة وفد دائرة التربية والتعليم إلى لبنان", "src": "mtg-plo-5.webp", "cap": "الاجتماع الموسع في مقر المنظمة — بيروت"}, {"sec": "🖋️ اتفاقيات وتكريم", "src": "sign-agreement.webp", "cap": "رئيس الدائرة يوقع اتفاقية تعاون لخدمة العملية التعليمية مع وزير التربية والتعليم د. مروان عورتاني"}, {"sec": "🖋️ اتفاقيات وتكريم", "src": "honor-shield.webp", "cap": "د. أسعد أبو جهل مدير المنح والبعثات يقدم درع دائرة التربية والتعليم العالي تقديراً وعرفاناً لسفير دولة فلسطين في كوبا د. أكرم سمحان"}, {"sec": "🏢 من مكاتب الدائرة", "src": "gaza-staff.webp", "cap": "طاقم مكتب الدائرة في قطاع غزة مع رئيس الدائرة"}];
+var KEY = 'gallery-caption-edits-v5';
+var saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e) {}
+
+var wrap = document.getElementById('wrap');
+var lastSec = '';
+ITEMS.forEach(function(it, i){
+  if (it.sec !== lastSec) {
+    lastSec = it.sec;
+    var h2 = document.createElement('h2');
+    h2.className = 'sec'; h2.textContent = it.sec;
+    wrap.appendChild(h2);
+    var g = document.createElement('div');
+    g.className = 'grid'; g.id = 'g' + i;
+    wrap.appendChild(g);
+    wrap._cur = g;
+  }
+  var card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = '<img loading="lazy" alt="" src="assets/gallery/' + it.src + '">' +
+    '<div class="fn">' + it.src + '</div>' +
+    '<span class="badge" style="display:none">معدّل</span>' +
+    '<textarea data-src="' + it.src + '"></textarea>';
+  var ta = card.querySelector('textarea');
+  ta.value = (saved[it.src] !== undefined) ? saved[it.src] : it.cap;
+  ta._orig = it.cap;
+  ta.addEventListener('input', function(){ refresh(); persist(); });
+  wrap._cur.appendChild(card);
+});
+
+function edits(){
+  var out = [];
+  document.querySelectorAll('textarea').forEach(function(ta){
+    var v = ta.value.trim();
+    if (v && v !== ta._orig) out.push({src: ta.dataset.src, cap: v});
+    ta.closest('.card').classList.toggle('changed', !!v && v !== ta._orig);
+    ta.closest('.card').querySelector('.badge').style.display = (!!v && v !== ta._orig) ? 'inline-block' : 'none';
+  });
+  return out;
+}
+function refresh(){
+  var e = edits();
+  document.getElementById('counter').textContent = 'التعديلات: ' + e.length;
+  document.getElementById('copyBtn').disabled = e.length === 0;
+}
+function persist(){
+  var obj = {};
+  document.querySelectorAll('textarea').forEach(function(ta){
+    if (ta.value.trim() && ta.value.trim() !== ta._orig) obj[ta.dataset.src] = ta.value.trim();
+  });
+  try { localStorage.setItem(KEY, JSON.stringify(obj)); } catch(e) {}
+}
+document.getElementById('copyBtn').addEventListener('click', function(){
+  var lines = edits().map(function(e){ return e.src + ' | ' + e.cap; });
+  var txt = '=== تعديلات أوصاف المعرض ===\n' + lines.join('\n');
+  navigator.clipboard.writeText(txt).then(function(){
+    var t = document.getElementById('toast');
+    t.style.display = 'block';
+    setTimeout(function(){ t.style.display = 'none'; }, 2500);
+  }).catch(function(){
+    prompt('انسخ النص التالي:', txt);
+  });
+});
+document.getElementById('resetBtn').addEventListener('click', function(){
+  if (!confirm('هل تريد التراجع عن كل التعديلات وإعادة النصوص الأصلية؟')) return;
+  document.querySelectorAll('textarea').forEach(function(ta){ ta.value = ta._orig; });
+  try { localStorage.removeItem(KEY); } catch(e) {}
+  refresh();
+});
+refresh();
+</script>
+</body>
+</html>

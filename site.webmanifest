@@ -1,0 +1,35 @@
+{
+  "name": "دائرة التربية والتعليم العالي — منظمة التحرير الفلسطينية",
+  "short_name": "التربية والتعليم العالي",
+  "description": "المنح والبعثات الدراسية لطلبة الشتات الفلسطيني",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f6f1",
+  "theme_color": "#0d4a37",
+  "icons": [
+    {
+      "src": "assets/icons/favicon-48.png",
+      "sizes": "48x48",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

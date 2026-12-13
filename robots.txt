@@ -1,0 +1,7 @@
+# دائرة التربية والتعليم العالي — منظمة التحرير الفلسطينية
+User-agent: *
+Allow: /
+Disallow: /complaint-received.html
+Disallow: /search.html
+
+Sitemap: https://plo-scholarships.netlify.app/sitemap.xml
