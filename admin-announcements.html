@@ -66,15 +66,19 @@ textarea{min-height:230px;line-height:1.8;resize:vertical}
 
 <script>
 var ENDPOINT='https://script.google.com/macros/s/AKfycby5u2OwAtLkgVcch69SWLmAOBshxzRXZLhcGSdC0_ponj9_mJuLb4OJXfq3giYZQtVwdg/exec';
-var $=function(i){return document.getElementById(i)},PW='',ITEMS=[],CUR=null;
+var $=function(i){return document.getElementById(i)},PW='',ITEMS=[],CUR=null,HIST=[],HI=-1,TM=0;
+function snap(){var v=$('f_body').value;if(v!==HIST[HI]){HIST=HIST.slice(0,HI+1);HIST.push(v);HI=HIST.length-1;if(HIST.length>100){HIST.shift();HI--}}}
+function goHist(d){snap();var n=HI+d;if(n<0||n>=HIST.length)return;HI=n;$('f_body').value=HIST[HI];pv()}
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function inl(s){s=esc(s);s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|[\w.\/-]+\.(?:html|pdf)(?:#[\w-]+)?)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');return s.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')}
-function md(t){var o=[],l=false;function e(){if(l){o.push('</ul>');l=false}}
+function md(t){var o=[],l='';function e(){if(l){o.push('</'+l+'>');l=''}}function op(k){if(l!==k){e();o.push('<'+k+'>');l=k}}
  String(t||'').split(/\r?\n/).forEach(function(x){x=x.trim();if(!x){e();return}var m;
-  if(m=x.match(/^##\s+(.*)/)){e();o.push('<h4>'+inl(m[1])+'</h4>')}
+  if(m=x.match(/^!\[([^\]]*)\]\(((?:https:\/\/|assets\/)[^\s)]+)\)$/)){e();o.push('<p style="text-align:center"><img src="'+esc(m[2])+'" alt="'+esc(m[1])+'" style="max-width:100%;border-radius:8px"></p>')}
+  else if(m=x.match(/^##\s+(.*)/)){e();o.push('<h4>'+inl(m[1])+'</h4>')}
   else if(m=x.match(/^#\s+(.*)/)){e();o.push('<h3>'+inl(m[1])+'</h3>')}
-  else if(m=x.match(/^[-•]\s+(.*)/)){if(!l){o.push('<ul>');l=true}o.push('<li>'+inl(m[1])+'</li>')}
+  else if(m=x.match(/^[-•]\s+(.*)/)){op('ul');o.push('<li>'+inl(m[1])+'</li>')}
+  else if(m=x.match(/^\d+[.)]\s+(.*)/)){op('ol');o.push('<li>'+inl(m[1])+'</li>')}
   else if(x[0]==='!'){e();o.push('<p style="color:#b3232b;font-weight:700">'+inl(x.slice(1).trim())+'</p>')}
   else{e();o.push('<p>'+inl(x)+'</p>')}});e();return o.join('')}
 
@@ -108,38 +112,50 @@ function openEd(it){
   '<div class="row"><div><label>الشارة <small>(مثل: العام الدراسي 2027 / 2028)</small></label><input type="text" id="f_badge"></div>'+
   '<div><label>تاريخ النشر</label><input type="date" id="f_date"></div></div>'+
   '<label>ملخص يظهر في الصفحة الرئيسية</label><input type="text" id="f_sum">'+
+  '<label>صورة الغلاف <small>(تظهر في بطاقة الرئيسية وأعلى الإعلان)</small></label><div style="display:flex;gap:8px"><input type="text" id="f_cover" placeholder="رابط الصورة" dir="ltr"><button type="button" class="btn sec" id="cvbtn">رفع صورة</button><button type="button" class="btn sec" id="cvdel">إزالة</button></div>'+
   '<div class="row"><div><label>آخر موعد للتقديم <small>(اتركه فارغاً بلا موعد)</small></label><input type="datetime-local" id="f_close"></div>'+
   '<div><label>توقيت الموعد</label><select id="f_tz"><option value="Asia/Gaza">توقيت غزة</option><option value="Europe/Budapest">توقيت وسط أوروبا (بودابست)</option></select></div></div>'+
   '<div class="row"><div><label>الحالة</label><select id="f_st"><option>منشور</option><option>مخفي</option></select></div>'+
   '<div><label>الظهور في الرئيسية</label><select id="f_home"><option>نعم</option><option>لا</option></select></div></div>'+
   '<label>نص الإعلان</label><div class="tb">'+
+  '<button type="button" class="btn sec" id="undo">↶ تراجع</button><button type="button" class="btn sec" id="redo">↷ إعادة</button>'+
   '<button type="button" class="btn sec" data-t="# ">قسم</button><button type="button" class="btn sec" data-t="## ">عنوان فرعي</button>'+
-  '<button type="button" class="btn sec" data-t="- ">بند</button><button type="button" class="btn sec" data-t="!">سطر أحمر</button>'+
-  '<button type="button" class="btn sec" data-t="**">غامق</button><button type="button" class="btn sec" data-t="link">رابط</button></div>'+
+  '<button type="button" class="btn sec" data-t="- ">بند</button><button type="button" class="btn sec" data-t="1. ">بند مرقّم</button><button type="button" class="btn sec" data-t="!">سطر أحمر</button>'+
+  '<button type="button" class="btn sec" data-t="**">غامق</button><button type="button" class="btn sec" data-t="link">رابط</button><button type="button" class="btn sec" data-t="img">🖼 صورة</button><button type="button" class="btn sec" data-t="pdf">📎 ملف PDF</button></div>'+
   '<textarea id="f_body"></textarea>'+
   '<div class="acts"><button class="btn" id="save">حفظ</button>'+
   (CUR.isNew?'':'<button class="btn dng" id="del">حذف الإعلان</button>')+'<span id="msg"></span></div>'+
-  '<div class="pv"><div class="pvh"><small id="p_badge"></small><strong id="p_title"></strong></div><div class="pvb" id="p_body"></div></div>';
+  '<div class="pv"><img id="p_cover" alt="" style="display:none;width:100%;max-height:220px;object-fit:cover"><div class="pvh"><small id="p_badge"></small><strong id="p_title"></strong></div><div class="pvb" id="p_body"></div></div>';
   $('f_title').value=CUR.title||'';$('f_badge').value=CUR.badge||'';$('f_date').value=toDateInput(CUR.date);
-  $('f_sum').value=CUR.summary||'';$('f_close').value=toDT(CUR.close);$('f_tz').value=CUR.tz||'Asia/Gaza';
+  $('f_sum').value=CUR.summary||'';$('f_cover').value=CUR.cover||'';$('f_close').value=toDT(CUR.close);$('f_tz').value=CUR.tz||'Asia/Gaza';
   $('f_st').value=CUR.status||'مخفي';$('f_home').value=CUR.home==='لا'?'لا':'نعم';$('f_body').value=CUR.body||'';
+  $('cvbtn').onclick=function(){pickImage(function(u){$('f_cover').value=u;pv()})};$('cvdel').onclick=function(){$('f_cover').value='';pv()};$('f_cover').addEventListener('input',pv);
+  HIST=[CUR.body||''];HI=0;
+  $('f_body').addEventListener('input',function(){clearTimeout(TM);TM=setTimeout(snap,400)});
+  $('f_body').addEventListener('keydown',function(ev){var k=ev.key.toLowerCase();if((ev.ctrlKey||ev.metaKey)&&(k==='z'||k==='y')){ev.preventDefault();goHist(k==='y'||ev.shiftKey?1:-1)}});
+  $('undo').onclick=function(){goHist(-1)};$('redo').onclick=function(){goHist(1)};
   ['f_title','f_badge','f_body'].forEach(function(i){$(i).addEventListener('input',pv)});pv();
   document.querySelectorAll('.tb button').forEach(function(b){b.onclick=function(){fmt(b.dataset.t)}});
   $('save').onclick=save;if($('del'))$('del').onclick=del;
   $('ed').scrollIntoView({behavior:'smooth',block:'start'});
 }
-function pv(){$('p_badge').textContent=$('f_badge').value;$('p_title').textContent=$('f_title').value||'عنوان الإعلان';$('p_body').innerHTML=md($('f_body').value)}
+function pv(){var cv=$('f_cover').value.trim(),pc=$('p_cover');pc.style.display=cv?'block':'none';if(cv)pc.src=cv;$('p_badge').textContent=$('f_badge').value;$('p_title').textContent=$('f_title').value||'عنوان الإعلان';$('p_body').innerHTML=md($('f_body').value)}
 function fmt(t){
-  var a=$('f_body'),s=a.selectionStart,e=a.selectionEnd,v=a.value,sel=v.slice(s,e);
+  var a=$('f_body'),s=a.selectionStart,e=a.selectionEnd,v=a.value,sel=v.slice(s,e);snap();
+  if(t==='img'){pickImage(function(u){a.setRangeText('\n!['+(sel||'وصف الصورة')+']('+u+')\n',s,e,'end');a.focus();snap();pv()});return}
+  if(t==='pdf'){pickPdf(function(u,n){a.setRangeText('['+(sel||n)+']('+u+')',s,e,'end');a.focus();snap();pv()});return}
   if(t==='**'){a.setRangeText('**'+(sel||'نص غامق')+'**',s,e,'end')}
   else if(t==='link'){var u=prompt('الصق الرابط (يبدأ بـ https://)');if(!u)return;a.setRangeText('['+(sel||'نص الرابط')+']('+u.trim()+')',s,e,'end')}
   else{var st=v.lastIndexOf('\n',s-1)+1;a.setRangeText(t,st,st,'end');}
-  a.focus();pv();
+  a.focus();snap();pv();
 }
+function shrink(f,max){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=function(){rej(new Error('تعذر قراءة الصورة.'))};im.src=r.result};r.onerror=rej;r.readAsDataURL(f)})}
+function pickImage(cb){var i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=function(){var f=i.files[0];if(!f)return;msg('جارٍ رفع الصورة...');shrink(f,1600).then(function(b){return api('upload',{mime:'image/jpeg',base64:b})}).then(function(d){msg('تم رفع الصورة.','ok');cb(d.url)}).catch(function(e){msg(e.message||'تعذر رفع الصورة.','err')})};i.click()}
+function pickPdf(cb){var i=document.createElement('input');i.type='file';i.accept='application/pdf';i.onchange=function(){var f=i.files[0];if(!f)return;if(f.size>8*1024*1024){msg('حجم الملف يتجاوز 8 ميغابايت.','err');return}msg('جارٍ رفع الملف...');var r=new FileReader();r.onload=function(){api('upload',{mime:'application/pdf',name:f.name,base64:String(r.result).split(',')[1]}).then(function(d){msg('تم رفع الملف.','ok');cb(d.url,f.name.replace(/\.pdf$/i,''))}).catch(function(e){msg(e.message||'تعذر رفع الملف.','err')})};r.readAsDataURL(f)};i.click()}
 function msg(t,c){var m=$('msg');if(m){m.textContent=t;m.className=c||''}}
 function save(){
   var it={key:CUR.key,title:$('f_title').value.trim(),badge:$('f_badge').value.trim(),date:fromDateInput($('f_date').value),
-   summary:$('f_sum').value.trim(),close:fromDT($('f_close').value),tz:$('f_tz').value,status:$('f_st').value,home:$('f_home').value,body:$('f_body').value};
+   summary:$('f_sum').value.trim(),close:fromDT($('f_close').value),tz:$('f_tz').value,status:$('f_st').value,home:$('f_home').value,body:$('f_body').value,cover:$('f_cover').value.trim()};
   if(!it.title){msg('اكتب عنوان الإعلان.','err');return}
   msg('جارٍ الحفظ...');$('save').disabled=true;
   api('save',{item:it}).then(function(){return load()}).then(function(){CUR=ITEMS.filter(function(x){return x.key===it.key})[0]||CUR;CUR.isNew=false;drawList();msg('تم الحفظ، والتغيير يظهر على الموقع خلال ثوانٍ.','ok');$('save').disabled=false})
@@ -147,7 +163,7 @@ function save(){
 }
 function del(){
   if(!confirm('حذف هذا الإعلان نهائياً؟ (لإخفائه فقط غيّر الحالة إلى «مخفي»)'))return;
-  api('delete',{key:CUR.key}).then(function(){CUR=null;$('ed').innerHTML='<div class="empty">تم حذف الإعلان.</div>';return load()}).catch(function(e){msg(e.message,'err')});
+  var gone=Object.assign({},CUR);api('delete',{key:CUR.key}).then(function(){CUR=null;$('ed').innerHTML='<div class="empty">تم حذف الإعلان. <button class="btn" id="restore">↶ التراجع عن الحذف</button><div id="msg"></div></div>';$('restore').onclick=function(){delete gone.isNew;api('save',{item:gone}).then(load).then(function(){openEd(ITEMS.filter(function(x){return x.key===gone.key})[0])}).catch(function(e){msg(e.message,'err')})};return load()}).catch(function(e){msg(e.message,'err')});
 }
 function enter(){$('login').style.display='none';$('app').style.display='grid';$('out').hidden=false}
 $('login').onsubmit=function(ev){ev.preventDefault();PW=$('pw').value;$('lerr').textContent='';
