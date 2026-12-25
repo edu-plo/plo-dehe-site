@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة إعلانات المنح</title>
+<style>
+:root{--ink:#14231f;--mut:#5d6f69;--bg:#e8eeeb;--paper:#fff;--fld:#f2f6f4;--ln:#cfd9d5;--g:#0a4d42;--g2:#0e6a5b;--red:#b3232b;--amb:#8a6a12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Tahoma,"Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #e0a82e;outline-offset:2px}
+.top{background:var(--g);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px}
+.top h1{margin:0;font-size:1.15rem;flex:1}
+.btn{border:0;border-radius:8px;padding:9px 16px;cursor:pointer;background:var(--g);color:#fff;font-weight:700}
+.btn:hover{background:var(--g2)}
+.btn.sec{background:var(--fld);color:var(--ink);border:1px solid var(--ln)}
+.btn.sec:hover{background:#e4ece8}
+.btn.dng{background:#fff;color:var(--red);border:1px solid var(--red)}
+.top .btn{background:#fff;color:var(--g)}
+#login{max-width:380px;margin:12vh auto;background:var(--paper);padding:28px;border-radius:12px;box-shadow:0 2px 14px #0002}
+#login h2{margin:0 0 6px}#login p{margin:0 0 16px;color:var(--mut)}
+input[type=text],input[type=password],input[type=date],input[type=datetime-local],select,textarea{width:100%;padding:9px 11px;border:1px solid var(--ln);border-radius:8px;background:var(--fld)}
+#app{display:none;grid-template-columns:330px 1fr;gap:18px;padding:18px;max-width:1300px;margin:auto}
+.list{background:var(--paper);border-radius:12px;padding:12px;align-self:start;max-height:calc(100vh - 100px);overflow:auto}
+.it{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid var(--ln);padding:10px 8px;cursor:pointer}
+.it:hover,.it.on{background:var(--fld)}
+.it b{display:block}.it small{color:var(--mut)}
+.tag{display:inline-block;border-radius:20px;padding:0 9px;font-size:.78rem;font-weight:700;margin-inline-start:6px}
+.tag.p{background:#d8efe6;color:var(--g)}.tag.h{background:#f4e8c4;color:var(--amb)}
+.ed{background:var(--paper);border-radius:12px;padding:18px}
+.ed h2{margin:0 0 12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-weight:700;margin:12px 0 4px;font-size:.93rem}
+label small{font-weight:400;color:var(--mut)}
+.tb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tb button{padding:5px 11px;font-size:.88rem}
+textarea{min-height:230px;line-height:1.8;resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+#msg{font-weight:700}#msg.err{color:var(--red)}#msg.ok{color:var(--g)}
+.pv{margin-top:20px;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.pvh{background:var(--g);color:#fff;padding:12px 16px}
+.pvh small{opacity:.85;display:block}.pvh strong{font-size:1.1rem}
+.pvb{padding:6px 18px 14px}
+.pvb h3{color:var(--g);border-inline-start:4px solid var(--g);padding-inline-start:10px;margin:18px 0 6px}
+.pvb h4{margin:12px 0 2px}
+.empty{color:var(--mut);padding:30px;text-align:center}
+@media(max-width:860px){#app{grid-template-columns:1fr}.list{max-height:240px}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top"><h1>لوحة إعلانات المنح — دائرة التربية والتعليم العالي</h1><button class="btn" id="out" hidden>تسجيل الخروج</button></div>
+
+<form id="login">
+  <h2>تسجيل الدخول</h2><p>أدخل كلمة مرور اللوحة.</p>
+  <input type="password" id="pw" placeholder="كلمة المرور" autocomplete="current-password" required>
+  <p id="lerr" class="err" style="color:var(--red);margin:10px 0 0"></p>
+  <button class="btn" style="margin-top:12px;width:100%">دخول</button>
+</form>
+
+<div id="app">
+  <aside class="list"><button class="btn" id="new" style="width:100%;margin-bottom:8px">+ إعلان جديد</button><div id="items"></div></aside>
+  <section class="ed" id="ed"><div class="empty">اختر إعلاناً من القائمة لتعديله، أو أنشئ إعلاناً جديداً.</div></section>
+</div>
+
+<script>
+var ENDPOINT='https://script.google.com/macros/s/AKfycby5u2OwAtLkgVcch69SWLmAOBshxzRXZLhcGSdC0_ponj9_mJuLb4OJXfq3giYZQtVwdg/exec';
+var $=function(i){return document.getElementById(i)},PW='',ITEMS=[],CUR=null;
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function inl(s){s=esc(s);s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|[\w.\/-]+\.(?:html|pdf)(?:#[\w-]+)?)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');return s.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')}
+function md(t){var o=[],l='';function e(){if(l){o.push('</'+l+'>');l=''}}function op(k){if(l!==k){e();o.push('<'+k+'>');l=k}}
+ String(t||'').split(/\r?\n/).forEach(function(x){x=x.trim();if(!x){e();return}var m;
+  if(m=x.match(/^!\[([^\]]*)\]\(((?:https:\/\/|assets\/)[^\s)]+)\)$/)){e();o.push('<p style="text-align:center"><img src="'+esc(m[2])+'" alt="'+esc(m[1])+'" style="max-width:100%;border-radius:8px"></p>')}
+  else if(m=x.match(/^##\s+(.*)/)){e();o.push('<h4>'+inl(m[1])+'</h4>')}
+  else if(m=x.match(/^#\s+(.*)/)){e();o.push('<h3>'+inl(m[1])+'</h3>')}
+  else if(m=x.match(/^[-•]\s+(.*)/)){op('ul');o.push('<li>'+inl(m[1])+'</li>')}
+  else if(m=x.match(/^\d+[.)]\s+(.*)/)){op('ol');o.push('<li>'+inl(m[1])+'</li>')}
+  else if(x[0]==='!'){e();o.push('<p style="color:#b3232b;font-weight:700">'+inl(x.slice(1).trim())+'</p>')}
+  else{e();o.push('<p>'+inl(x)+'</p>')}});e();return o.join('')}
+
+function api(action,extra){
+  var b=Object.assign({action:action,password:PW},extra||{});
+  return fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)})
+   .then(function(r){return r.json()}).then(function(d){if(!d.ok)throw new Error(d.error||'حدث خطأ.');return d});
+}
+function toDateInput(s){var m=String(s||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2):''}
+function fromDateInput(v){var m=String(v||'').match(/(\d{4})-(\d{2})-(\d{2})/);return m?(+m[3])+'/'+(+m[2])+'/'+m[1]:''}
+function toDT(s){var m=String(s||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);return m?m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2)+'T'+('0'+(m[4]||23)).slice(-2)+':'+(m[5]||'59'):''}
+function fromDT(v){var m=String(v||'').match(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);return m?m[1]+'/'+m[2]+'/'+m[3]+' '+m[4]+':'+m[5]:''}
+
+function load(){return api('list').then(function(d){ITEMS=d.items.reverse();drawList()})}
+function drawList(){
+  var box=$('items');box.innerHTML='';
+  if(!ITEMS.length){box.innerHTML='<div class="empty">لا توجد إعلانات بعد.</div>';return}
+  ITEMS.forEach(function(it){
+    var b=document.createElement('button');b.type='button';b.className='it'+(CUR&&CUR.key===it.key?' on':'');
+    var pub=it.status==='منشور';
+    b.innerHTML='<b></b><small></small>';b.firstChild.textContent=it.title;
+    b.lastChild.innerHTML='<span class="tag '+(pub?'p':'h')+'">'+(pub?'منشور':'مخفي')+'</span> '+esc(it.date||'');
+    b.onclick=function(){openEd(it)};box.appendChild(b);
+  });
+}
+function openEd(it){
+  CUR=it||{key:'ann-'+Date.now().toString(36),status:'مخفي',home:'نعم',tz:'Asia/Gaza',date:fromDateInput(new Date().toISOString().slice(0,10)),isNew:true};
+  drawList();
+  $('ed').innerHTML='<h2>'+(CUR.isNew?'إعلان جديد':'تعديل الإعلان')+'</h2>'+
+  '<label>العنوان</label><input type="text" id="f_title">'+
+  '<div class="row"><div><label>الشارة <small>(مثل: العام الدراسي 2027 / 2028)</small></label><input type="text" id="f_badge"></div>'+
+  '<div><label>تاريخ النشر</label><input type="date" id="f_date"></div></div>'+
+  '<label>ملخص يظهر في الصفحة الرئيسية</label><input type="text" id="f_sum">'+
+  '<label>صورة الغلاف <small>(تظهر في بطاقة الرئيسية وأعلى الإعلان)</small></label><div style="display:flex;gap:8px"><input type="text" id="f_cover" placeholder="رابط الصورة" dir="ltr"><button type="button" class="btn sec" id="cvbtn">رفع صورة</button><button type="button" class="btn sec" id="cvdel">إزالة</button></div>'+
+  '<div class="row"><div><label>آخر موعد للتقديم <small>(اتركه فارغاً بلا موعد)</small></label><input type="datetime-local" id="f_close"></div>'+
+  '<div><label>توقيت الموعد</label><select id="f_tz"><option value="Asia/Gaza">توقيت غزة</option><option value="Europe/Budapest">توقيت وسط أوروبا (بودابست)</option></select></div></div>'+
+  '<div class="row"><div><label>الحالة</label><select id="f_st"><option>منشور</option><option>مخفي</option></select></div>'+
+  '<div><label>الظهور في الرئيسية</label><select id="f_home"><option>نعم</option><option>لا</option></select></div></div>'+
+  '<label>نص الإعلان</label><div class="tb">'+
+  '<button type="button" class="btn sec" data-t="# ">قسم</button><button type="button" class="btn sec" data-t="## ">عنوان فرعي</button>'+
+  '<button type="button" class="btn sec" data-t="- ">بند</button><button type="button" class="btn sec" data-t="1. ">بند مرقّم</button><button type="button" class="btn sec" data-t="!">سطر أحمر</button>'+
+  '<button type="button" class="btn sec" data-t="**">غامق</button><button type="button" class="btn sec" data-t="link">رابط</button><button type="button" class="btn sec" data-t="img">🖼 صورة</button></div>'+
+  '<textarea id="f_body"></textarea>'+
+  '<div class="acts"><button class="btn" id="save">حفظ</button>'+
+  (CUR.isNew?'':'<button class="btn dng" id="del">حذف الإعلان</button>')+'<span id="msg"></span></div>'+
+  '<div class="pv"><img id="p_cover" alt="" style="display:none;width:100%;max-height:220px;object-fit:cover"><div class="pvh"><small id="p_badge"></small><strong id="p_title"></strong></div><div class="pvb" id="p_body"></div></div>';
+  $('f_title').value=CUR.title||'';$('f_badge').value=CUR.badge||'';$('f_date').value=toDateInput(CUR.date);
+  $('f_sum').value=CUR.summary||'';$('f_cover').value=CUR.cover||'';$('f_close').value=toDT(CUR.close);$('f_tz').value=CUR.tz||'Asia/Gaza';
+  $('f_st').value=CUR.status||'مخفي';$('f_home').value=CUR.home==='لا'?'لا':'نعم';$('f_body').value=CUR.body||'';
+  $('cvbtn').onclick=function(){pickImage(function(u){$('f_cover').value=u;pv()})};$('cvdel').onclick=function(){$('f_cover').value='';pv()};$('f_cover').addEventListener('input',pv);
+  ['f_title','f_badge','f_body'].forEach(function(i){$(i).addEventListener('input',pv)});pv();
+  document.querySelectorAll('.tb button').forEach(function(b){b.onclick=function(){fmt(b.dataset.t)}});
+  $('save').onclick=save;if($('del'))$('del').onclick=del;
+  $('ed').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function pv(){var cv=$('f_cover').value.trim(),pc=$('p_cover');pc.style.display=cv?'block':'none';if(cv)pc.src=cv;$('p_badge').textContent=$('f_badge').value;$('p_title').textContent=$('f_title').value||'عنوان الإعلان';$('p_body').innerHTML=md($('f_body').value)}
+function fmt(t){
+  var a=$('f_body'),s=a.selectionStart,e=a.selectionEnd,v=a.value,sel=v.slice(s,e);
+  if(t==='img'){pickImage(function(u){a.setRangeText('\n!['+(sel||'وصف الصورة')+']('+u+')\n',s,e,'end');a.focus();pv()});return}
+  if(t==='**'){a.setRangeText('**'+(sel||'نص غامق')+'**',s,e,'end')}
+  else if(t==='link'){var u=prompt('الصق الرابط (يبدأ بـ https://)');if(!u)return;a.setRangeText('['+(sel||'نص الرابط')+']('+u.trim()+')',s,e,'end')}
+  else{var st=v.lastIndexOf('\n',s-1)+1;a.setRangeText(t,st,st,'end');}
+  a.focus();pv();
+}
+function shrink(f,max){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=function(){rej(new Error('تعذر قراءة الصورة.'))};im.src=r.result};r.onerror=rej;r.readAsDataURL(f)})}
+function pickImage(cb){var i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=function(){var f=i.files[0];if(!f)return;msg('جارٍ رفع الصورة...');shrink(f,1600).then(function(b){return api('upload',{mime:'image/jpeg',base64:b})}).then(function(d){msg('تم رفع الصورة.','ok');cb(d.url)}).catch(function(e){msg(e.message||'تعذر رفع الصورة.','err')})};i.click()}
+function msg(t,c){var m=$('msg');if(m){m.textContent=t;m.className=c||''}}
+function save(){
+  var it={key:CUR.key,title:$('f_title').value.trim(),badge:$('f_badge').value.trim(),date:fromDateInput($('f_date').value),
+   summary:$('f_sum').value.trim(),close:fromDT($('f_close').value),tz:$('f_tz').value,status:$('f_st').value,home:$('f_home').value,body:$('f_body').value,cover:$('f_cover').value.trim()};
+  if(!it.title){msg('اكتب عنوان الإعلان.','err');return}
+  msg('جارٍ الحفظ...');$('save').disabled=true;
+  api('save',{item:it}).then(function(){return load()}).then(function(){CUR=ITEMS.filter(function(x){return x.key===it.key})[0]||CUR;CUR.isNew=false;drawList();msg('تم الحفظ، والتغيير يظهر على الموقع خلال ثوانٍ.','ok');$('save').disabled=false})
+  .catch(function(e){msg(e.message,'err');$('save').disabled=false});
+}
+function del(){
+  if(!confirm('حذف هذا الإعلان نهائياً؟ (لإخفائه فقط غيّر الحالة إلى «مخفي»)'))return;
+  api('delete',{key:CUR.key}).then(function(){CUR=null;$('ed').innerHTML='<div class="empty">تم حذف الإعلان.</div>';return load()}).catch(function(e){msg(e.message,'err')});
+}
+function enter(){$('login').style.display='none';$('app').style.display='grid';$('out').hidden=false}
+$('login').onsubmit=function(ev){ev.preventDefault();PW=$('pw').value;$('lerr').textContent='';
+  load().then(function(){sessionStorage.setItem('annpw',PW);enter()}).catch(function(e){$('lerr').textContent=e.message})};
+$('new').onclick=function(){openEd(null)};
+$('out').onclick=function(){sessionStorage.removeItem('annpw');location.reload()};
+try{var sv=sessionStorage.getItem('annpw');if(sv){PW=sv;load().then(enter).catch(function(){sessionStorage.removeItem('annpw')})}}catch(e){}
+</script>
+</body>
+</html>
